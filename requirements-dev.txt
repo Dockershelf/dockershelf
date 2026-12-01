@@ -3,4 +3,4 @@ coverage==7.17.3
 packaging==26.3
 pyright==1.1.414
 ruff==0.17.5
-tox==4.67.0
+tox==4.67.13
