@@ -9,7 +9,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 ADD requirements.txt requirements-dev.txt /root/
-RUN python3 -m pip install --break-system-packages -r /root/requirements.txt -r /root/requirements-dev.txt
+RUN python3 -m pip install --break-system-packages --ignore-installed -r /root/requirements.txt -r /root/requirements-dev.txt
 RUN rm -rf /root/requirements.txt /root/requirements-dev.txt
 
 RUN EXISTUSER=$(getent passwd | awk -F':' '$3 == '$UID' {print $1}') && \
