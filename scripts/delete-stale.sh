@@ -47,8 +47,10 @@ get_token() {
     local response=$(curl -s -u "$USERNAME:$PASSWORD" \
         "https://auth.docker.io/token?service=registry.docker.io&scope=repository:$repo:pull,push,delete")
 
-    local token=$(echo "$response" | jq -r .token)
-    local expires_in=$(echo "$response" | jq -r .expires_in)
+    local token
+    token=$(echo "$response" | jq -r .token)
+    local expires_in
+    expires_in=$(echo "$response" | jq -r .expires_in)
 
     if [ "$token" = "null" ] || [ -z "$token" ]; then
         print_error "Failed to get authentication token for $repo. Check your credentials."
@@ -61,7 +63,8 @@ get_token() {
     fi
 
     # Calculate expiration timestamp (current time + expires_in - 30 second buffer)
-    local current_time=$(date +%s)
+    local current_time
+    current_time=$(date +%s)
     TOKEN_EXPIRES_AT=$((current_time + expires_in - 30))
     CURRENT_TOKEN="$token"
     CURRENT_REPO="$repo"
@@ -132,16 +135,20 @@ check_rate_limit() {
     local request_num=$2
 
     # Extract rate limit headers
-    local limit=$(grep -i "x-ratelimit-limit" "$headers_file" | awk '{print $2}' | tr -d '\r')
-    local remaining=$(grep -i "x-ratelimit-remaining" "$headers_file" | awk '{print $2}' | tr -d '\r')
-    local reset=$(grep -i "x-ratelimit-reset" "$headers_file" | awk '{print $2}' | tr -d '\r')
+    local limit
+    limit=$(grep -i "x-ratelimit-limit" "$headers_file" | awk '{print $2}' | tr -d '\r')
+    local remaining
+    remaining=$(grep -i "x-ratelimit-remaining" "$headers_file" | awk '{print $2}' | tr -d '\r')
+    local reset
+    reset=$(grep -i "x-ratelimit-reset" "$headers_file" | awk '{print $2}' | tr -d '\r')
 
     if [ -n "$limit" ] && [ -n "$remaining" ] && [ -n "$reset" ]; then
         echo "Request $request_num: Rate limit status - $remaining/$limit remaining" >&2
 
         # Check if we're approaching the rate limit (less than 5 requests remaining)
         if [ "$remaining" -le 5 ]; then
-            local current_time=$(date +%s)
+            local current_time
+            current_time=$(date +%s)
             local wait_time=$((reset - current_time))
 
             if [ $wait_time -gt 0 ]; then
@@ -208,7 +215,8 @@ list_all_manifests() {
         rm -f "$headers_file"
 
         # Extract manifest digests from the flat array response
-        local manifests=$(echo "$response" | jq -r '.[] | select(type == "string" and (startswith("sha256:") or startswith("sha1:") or startswith("md5:"))) // empty' 2>/dev/null)
+        local manifests
+        manifests=$(echo "$response" | jq -r '.[] | select(type == "string" and (startswith("sha256:") or startswith("sha1:") or startswith("md5:"))) // empty' 2>/dev/null)
 
         # Debug: show what we found on this request
         if [ -n "$manifests" ]; then
@@ -219,7 +227,8 @@ list_all_manifests() {
         fi
 
         # Check if there's a lastEvaluatedKey for pagination
-        local last_key_index=$(echo "$response" | jq -r 'to_entries | map(select(.value == "lastEvaluatedKey")) | .[0].key // empty' 2>/dev/null)
+        local last_key_index
+        last_key_index=$(echo "$response" | jq -r 'to_entries | map(select(.value == "lastEvaluatedKey")) | .[0].key // empty' 2>/dev/null)
         last_key=""
         if [ -n "$last_key_index" ] && [ "$last_key_index" != "null" ]; then
             # Get the next element after "lastEvaluatedKey"
@@ -257,7 +266,8 @@ delete_manifest() {
         "https://registry-1.docker.io/v2/$repo/manifests/$digest")
 
     local http_code="$response"
-    local response_body=$(cat "$temp_response" 2>/dev/null)
+    local response_body
+    response_body=$(cat "$temp_response" 2>/dev/null)
 
     # Clean up temp file
     rm -f "$temp_response"
@@ -299,7 +309,8 @@ find_untagged_manifests() {
         token="$CURRENT_TOKEN"
     fi
 
-    local tags=$(list_tags "$token" "$repo")
+    local tags
+    tags=$(list_tags "$token" "$repo")
     local keep_file
     keep_file=$(mktemp)
 
@@ -314,7 +325,8 @@ find_untagged_manifests() {
                     token="$CURRENT_TOKEN"
                 fi
 
-                local digest=$(get_digest_for_tag "$token" "$repo" "$tag")
+                local digest
+                digest=$(get_digest_for_tag "$token" "$repo" "$tag")
                 if [ -n "$digest" ]; then
                     printf '%s\n' "$digest" >>"$keep_file"
                     local children
@@ -328,7 +340,8 @@ find_untagged_manifests() {
     fi
 
     print_status "Getting all manifests (including untagged)..."
-    local all_manifests=$(list_all_manifests "$repo")
+    local all_manifests
+    all_manifests=$(list_all_manifests "$repo")
 
     print_status "Finding untagged manifests..."
     local untagged_manifests=""
